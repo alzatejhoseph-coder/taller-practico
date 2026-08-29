@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Taller Práctico: Automatización en Boutique de Maquillaje</title>
+  <style>
+    :root {
+      --primary-color: #e91e63; /* Rosa vibrante para maquillaje */
+      --secondary-color: #f48fb1; /* Rosa claro para acentos */
+      --accent-color: #ffc107; /* Ámbar para alertas */
+      --bg-color: #fff0f5; /* Fondo rosa lavanda muy suave */
+      --text-color: #4a148c; /* Morado oscuro para texto */
+    }
+
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      margin: 0; 
+      padding: 30px; 
+      background-color: var(--bg-color); 
+      color: var(--text-color);
+    }
+
+    h1, h2 { 
+      color: var(--primary-color); 
+      text-align: center; 
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .button-group {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    button { 
+      padding: 12px 20px; 
+      margin: 5px; 
+      cursor: pointer; 
+      background-color: white; 
+      color: var(--primary-color); 
+      border: 2px solid var(--primary-color); 
+      border-radius: 25px; /* Bordes muy redondeados */
+      font-size: 16px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    button:hover { 
+      background-color: var(--primary-color); 
+      color: white; 
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      transform: translateY(-2px);
+    }
+
+    table { 
+      width: 100%; 
+      border-collapse: separate; /* Para bordes redondeados */
+      border-spacing: 0;
+      margin-top: 15px; 
+      background: white; 
+      border-radius: 10px;
+      overflow: hidden; /* Asegura que las esquinas estén redondeadas */
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    th, td { 
+      padding: 15px; 
+      text-align: left; 
+      border-bottom: 1px solid #eee;
+    }
+
+    th { 
+      background-color: var(--secondary-color); 
+      color: white; 
+      text-transform: uppercase;
+      font-size: 14px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .alerta { 
+      color: var(--primary-color); 
+      font-weight: bold; 
+      background-color: #ffebee; /* Fondo rojo muy suave */
+      padding: 5px 10px;
+      border-radius: 15px;
+    }
+
+    .normal { 
+      color: #2e7d32; /* Verde para stock ok */
+    }
+
+    .log-panel { 
+      background: #333; 
+      color: #f8bbd0; /* Rosa claro para el texto del log */
+      padding: 20px; 
+      border-radius: 10px; 
+      font-family: 'Courier New', Courier, monospace; 
+      height: 150px; 
+      overflow-y: auto; 
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+    }
+
+    .icon-btn {
+      margin-right: 8px;
+    }
+
+  </style>
+</head>
+<body>
+
+  <h1>💄 Automatización de Inventario Beauty 💋</h1>
+  
+  <div class="button-group">
+    <button onclick="procesarInventario()"><span class="icon-btn">✨</span>Aplicar Descuentos y Alertas</button>
+    <button onclick="filtrarStockBajo()"><span class="icon-btn">⚠️</span>Ver Agotados/Bajos</button>
+    <button onclick="reiniciarVista()"><span class="icon-btn">🔄</span>Restablecer Catálogo</button>
+  </div>
+
+  <h2>Catálogo de Productos y Estado</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Producto</th>
+        <th>Categoría</th>
+        <th>Precio Base</th>
+        <th>Precio Final ✨</th>
+        <th>Unidades</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody id="tablaProductos"></tbody>
+  </table>
+
+  <h2>Registro de Procesos de Belleza (Logs)</h2>
+  <div class="log-panel" id="logPanel">Esperando inicio de la sesión de belleza...</div>
+
+  <script>
+    // 1. COLECCIÓN de Maquillaje (Array de objetos)
+    const inventarioMaquillaje = [
+      { id: 'BP01', nombre: "Base de Maquillaje Mate", categoria: "Rostro", precio: 45, stock: 10 },
+      { id: 'LP02', nombre: "Labial Líquido Larga Duración", categoria: "Labios", precio: 22, stock: 2 },
+      { id: 'PS03', nombre: "Paleta de Sombras Nude", categoria: "Ojos", precio: 60, stock: 5 },
+      { id: 'FR04', nombre: "Fijador de Maquillaje Spray", categoria: "Rostro", precio: 30, stock: 15 },
+      { id: 'MS05', nombre: "Máscara de Pestañas Volumen", categoria: "Ojos", precio: 28, stock: 1 }
+    ];
+
+    // Cargar productos en la tabla al iniciar
+    document.addEventListener("DOMContentLoaded", () => renderizarTabla(inventarioMaquillaje));
+
+    function registrarLog(mensaje) {
+      const panel = document.getElementById("logPanel");
+      panel.innerHTML += `<div>> ${mensaje}</div>`;
+      panel.scrollTop = panel.scrollHeight;
+    }
+
+    // 2. CONDICIONALES Y BUCLES para Maquillaje
+    function procesarInventario() {
+      document.getElementById("logPanel").innerHTML = "";
+      registrarLog("Iniciando tratamiento de belleza para el inventario... ✨");
+
+      inventarioMaquillaje.forEach(item => {
+        let descuento = 0;
+
+        // CONDICIONAL: Reglas de belleza
+        if (item.categoria === "Labios") {
+          descuento = 0.25; // 25% descuento - ¡Semana del Labial!
+        } else if (item.categoria === "Ojos") {
+          descuento = 0.15; // 15% descuento - ¡Mirada Impactante!
+        } else {
+          descuento = 0.05; // 5% para el resto
+        }
+
+        item.precioFinal = item.precio * (1 - descuento);
+
+        // CONDICIONAL: Regla de stock para belleza
+        if (item.stock <= 3) {
+          item.estado = "💄 REPOSICIÓN URGENTE";
+          registrarLog(`⚠️ ATENCIÓN BEAUTY: ¡Quedan pocas unidades de '${item.nombre}' (${item.stock})!`);
+        } else {
+          item.estado = "Stock Radiante";
+        }
+      });
+
+      registrarLog("✨ Catálogo embellecido y precios actualizados.");
+      renderizarTabla(inventarioMaquillaje);
+    }
+
+    // 3. BUCLE Y FILTRADO de Colección
+    function filtrarStockBajo() {
+      const criticos = inventarioMaquillaje.filter(item => item.stock <= 3);
+      registrarLog(`Filtro aplicado: Mostrando ${criticos.length} productos que necesitan un retoque de stock.`);
+      renderizarTabla(criticos);
+    }
+
+    function reiniciarVista() {
+      renderizarTabla(inventarioMaquillaje);
+      registrarLog("Vista del catálogo restablecida.");
+    }
+
+    // Renderizar la colección en la vista HTML con toques de estilo
+    function renderizarTabla(datos) {
+      const tbody = document.getElementById("tablaProductos");
+      tbody.innerHTML = "";
+
+      for (const prod of datos) {
+        const fila = document.createElement("tr");
+        const claseEstado = prod.stock <= 3 ? "alerta" : "normal";
+        const precioFinalTexto = prod.precioFinal ? `$${prod.precioFinal.toFixed(2)}` : "—";
+
+        fila.innerHTML = `
+          <td>${prod.id}</td>
+          <td><strong>${prod.nombre}</strong></td>
+          <td>${prod.categoria}</td>
+          <td>$${prod.precio.toFixed(2)}</td>
+          <td><strong>${precioFinalTexto}</strong></td>
+          <td>${prod.stock}</td>
+          <td><span class="${claseEstado}">${prod.estado || "Pendiente 💖"}</span></td>
+        `;
+        tbody.appendChild(fila);
+      }
+    }
+  </script>
+</body>
+</html>
